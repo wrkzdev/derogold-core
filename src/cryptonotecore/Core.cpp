@@ -1616,8 +1616,15 @@ namespace CryptoNote
         }
 
         const uint32_t forkHeight = commonSegment == nullptr ? 0 : commonSegment->getTopBlockIndex() + 1;
-        const Crypto::Hash mainFirstDivergentHash = currentMain->getBlockHash(forkHeight);
-        const Crypto::Hash candidateFirstDivergentHash = candidate->getBlockHash(forkHeight);
+        /* A deliberate rewind leaves the main chain ending immediately before
+           forkHeight. Do not query a block that does not exist; cumulative work
+           decides until both branches actually contain the divergent height. */
+        const Crypto::Hash mainFirstDivergentHash = currentMain->getTopBlockIndex() < forkHeight
+            ? Constants::NULL_HASH
+            : currentMain->getBlockHash(forkHeight);
+        const Crypto::Hash candidateFirstDivergentHash = candidate->getTopBlockIndex() < forkHeight
+            ? Constants::NULL_HASH
+            : candidate->getBlockHash(forkHeight);
         const uint64_t mainWork = currentMain->getCurrentCumulativeDifficulty();
         const uint64_t candidateWork = candidate->getCurrentCumulativeDifficulty();
 
